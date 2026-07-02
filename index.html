@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Upload Không Cần Backend</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+
+    <h2>Đăng ký thông tin</h2>
+    <form id="uploadForm">
+        <div class="form-group">
+            <label for="name">Họ và tên:</label>
+            <input type="text" id="name" required>
+        </div>
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" required>
+        </div>
+        <div class="form-group">
+            <label for="image">Tải ảnh lên:</label>
+            <input type="file" id="image" accept="image/*" required>
+        </div>
+        <button type="submit" id="submitBtn">Gửi dữ liệu</button>
+    </form>
+
+    <script>
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyeHgFWveMwZNnUzpviamvviROP6irI2Rxj6rYbq6YzuQhqly3dvpHBdpUXOR6KWGnx/exec";
+
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.innerText = "Đang gửi...";
+            submitBtn.disabled = true;
+
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const fileInput = document.getElementById('image').files[0];
+
+            // Dùng FileReader để chuyển file ảnh thành chuỗi Base64
+            const reader = new FileReader();
+            reader.readAsDataURL(fileInput);
+            
+            reader.onload = function() {
+                const base64Image = reader.result;
+
+                const payload = {
+                    name: name,
+                    email: email,
+                    image: base64Image,
+                    imageName: fileInput.name
+                };
+
+                // Gửi qua Google Apps Script bằng fetch API thuần
+                fetch(WEB_APP_URL, {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.status === "success") {
+                        alert("Gửi thông tin thành công!");
+                        document.getElementById('uploadForm').reset();
+                    } else {
+                        alert("Có lỗi xảy ra: " + data.message);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("Lỗi kết nối!");
+                })
+                .finally(() => {
+                    submitBtn.innerText = "Gửi dữ liệu";
+                    submitBtn.disabled = false;
+                });
+            };
+        });
+    </script>
+</body>
+</html>
